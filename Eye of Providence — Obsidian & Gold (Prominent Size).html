@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eye of Providence — Make a Wish</title>
+    <style>
+        /* ====================================================================
+           1. Reset & Obsidian Black / Warm Gold Design Tokens
+           ==================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-obsidian: #070709;
+            --bg-obsidian-soft: #0f0f14;
+            --bg-panel: rgba(12, 11, 10, 0.94);
+
+            --gold: #d4af37;
+            --gold-bright: #f5d061;
+            --gold-light: #fae49c;
+            --gold-deep: #99761c;
+            --gold-cream: #fff6d6;
+
+            --text-primary: #f7f3e8;
+            --text-muted: #a69c85;
+            --border-gold: rgba(212, 175, 55, 0.34);
+            --border-gold-strong: rgba(245, 208, 97, 0.88);
+            --error-bg: rgba(127, 29, 29, 0.45);
+            --error-border: rgba(248, 113, 113, 0.72);
+            --error-text: #fecaca;
+        }
+
+        html, body {
+            min-height: 100%;
+            width: 100%;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: radial-gradient(circle at 50% 0%, #15120a 0%, var(--bg-obsidian) 58%, #040405 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 1.75rem 1.1rem;
+        }
+
+        /* Pointer-Reactive Warm Gold Spotlight */
+        #ambient-spotlight {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(
+                600px circle at var(--spot-x, 50%) var(--spot-y, 28%),
+                rgba(212, 175, 55, 0.14),
+                rgba(245, 208, 97, 0.04) 44%,
+                transparent 74%
+            );
+            transition: background 0.12s linear;
+        }
+
+        /* Subtle Sacred Geometry Background Layer */
+        .sacred-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.36;
+        }
+
+        /* Dedicated Overlay Layer for Absorbed Text, Particles & Shockwaves */
+        #absorption-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        /* Main Centered Stage */
+        .stage {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 470px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.45rem;
+            text-align: center;
+        }
+
+        /* ====================================================================
+           2. Medium-Sized Living Eye of Providence & Golden Orbital Rings
+           ==================================================================== */
+        .eye-container {
+            position: relative;
+            width: 100%;
+            max-width: 240px;
+            aspect-ratio: 1 / 1;
+            border-radius: 9999px;
+            border: 1px solid rgba(212, 175, 55, 0.48);
+            background: radial-gradient(
+                circle at 50% 46%,
+                rgba(212, 175, 55, 0.18) 0%,
+                rgba(245, 208, 97, 0.06) 42%,
+                rgba(10, 9, 8, 0.96) 76%,
+                #050506 100%
+            );
+            box-shadow:
+                0 0 42px rgba(212, 175, 55, 0.22),
+                0 0 20px rgba(245, 208, 97, 0.14),
+                inset 0 0 26px rgba(212, 175, 55, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.36s ease, box-shadow 0.36s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @media (min-width: 640px) {
+            .eye-container {
+                max-width: 300px;
+            }
+        }
+
+        /* State 2: Typing / Watching */
+        .eye-container.is-typing {
+            border-color: rgba(245, 208, 97, 0.86);
+            box-shadow:
+                0 0 56px rgba(212, 175, 55, 0.36),
+                0 0 26px rgba(245, 208, 97, 0.2),
+                inset 0 0 28px rgba(245, 208, 97, 0.22);
+        }
+
+        /* State 3: Absorption */
+        .eye-container.is-absorbing {
+            border-color: rgba(255, 246, 214, 0.98);
+            box-shadow:
+                0 0 84px rgba(245, 208, 97, 0.68),
+                0 0 130px rgba(212, 175, 55, 0.38),
+                inset 0 0 42px rgba(245, 208, 97, 0.32);
+            transform: scale(1.06);
+        }
+
+        /* State 4: Locked-On / Companion ("The Eye Goes With You") */
+        .eye-container.is-locked {
+            border-color: rgba(255, 246, 214, 0.98);
+            box-shadow:
+                0 0 88px rgba(245, 208, 97, 0.72),
+                0 0 144px rgba(212, 175, 55, 0.4),
+                inset 0 0 44px rgba(245, 208, 97, 0.34);
+            animation: companionPulse 2.3s ease-in-out infinite;
+        }
+
+        .eye-container.is-companion {
+            position: sticky;
+            top: 0.85rem;
+            z-index: 35;
+        }
+
+        @keyframes companionPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow:
+                    0 0 72px rgba(212, 175, 55, 0.56),
+                    0 0 120px rgba(245, 208, 97, 0.28),
+                    inset 0 0 36px rgba(245, 208, 97, 0.26);
+            }
+            50% {
+                transform: scale(1.055);
+                box-shadow:
+                    0 0 102px rgba(245, 208, 97, 0.84),
+                    0 0 162px rgba(212, 175, 55, 0.42),
+                    inset 0 0 48px rgba(255, 246, 214, 0.4);
+            }
+        }
+
+        .eye-aura {
+            position: absolute;
+            inset: 10px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.22) 0%, transparent 70%);
+            pointer-events: none;
+            animation: auraBreath 4.2s ease-in-out infinite;
+            transition: background 0.4s ease;
+        }
+
+        .eye-container.is-typing .eye-aura {
+            background: radial-gradient(circle, rgba(245, 208, 97, 0.32) 0%, transparent 72%);
+        }
+
+        .eye-container.is-absorbing .eye-aura,
+        .eye-container.is-locked .eye-aura {
+            background: radial-gradient(circle, rgba(255, 246, 214, 0.36) 0%, rgba(212, 175, 55, 0.22) 48%, transparent 72%);
+        }
+
+        @keyframes auraBreath {
+            0%, 100% { opacity: 0.65; transform: scale(0.96); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        .eye-svg {
+            width: 94%;
+            height: 94%;
+            position: relative;
+            z-index: 2;
+            user-select: none;
+            pointer-events: none;
+            overflow: visible;
+        }
+
+        #eye-inner-group {
+            transform-origin: 200px 224px;
+            transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .eye-container.is-blinking #eye-inner-group {
+            transform: scaleY(0.03);
+        }
+
+        #outer-orbit-group,
+        #inner-orbit-group,
+        #sacred-bg-orbit {
+            will-change: transform, opacity, filter;
+            transition: filter 0.38s ease, opacity 0.38s ease;
+        }
+
+        .ring-illumination {
+            filter: drop-shadow(0 0 7px rgba(212, 175, 55, 0.55));
+        }
+
+        .eye-container.is-typing .ring-illumination {
+            filter: drop-shadow(0 0 11px rgba(245, 208, 97, 0.8));
+        }
+
+        .eye-container.is-absorbing .ring-illumination,
+        .eye-container.is-locked .ring-illumination {
+            filter: drop-shadow(0 0 14px rgba(250, 228, 156, 0.94)) drop-shadow(0 0 22px rgba(212, 175, 55, 0.55));
+        }
+
+        #iris-circle {
+            transition: filter 0.3s ease, transform 0.3s ease;
+            transform-origin: 200px 224px;
+        }
+
+        .eye-container.is-absorbing #iris-circle {
+            filter: brightness(1.4) drop-shadow(0 0 14px rgba(245, 208, 97, 0.95));
+            transform: scale(1.08);
+        }
+
+        /* Shockwave Ripples on Pupil Absorption */
+        .pupil-ripple {
+            position: absolute;
+            left: 50%;
+            top: 56%;
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 2px solid var(--gold-bright);
+            box-shadow: 0 0 16px rgba(245, 208, 97, 0.92), inset 0 0 10px rgba(212, 175, 55, 0.65);
+            transform: translate(-50%, -50%) scale(0.2);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .pupil-ripple.is-active {
+            animation: shockwaveExpand 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .pupil-ripple.delay {
+            animation-delay: 0.16s;
+        }
+
+        @keyframes shockwaveExpand {
+            0% {
+                transform: translate(-50%, -50%) scale(0.2);
+                opacity: 1;
+            }
+            65% {
+                opacity: 0.85;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(5.4);
+                opacity: 0;
+            }
+        }
+
+        /* Flying Absorbed Text & Golden Particles */
+        .flying-wish {
+            position: fixed;
+            z-index: 60;
+            pointer-events: none;
+            color: var(--gold-cream);
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-weight: 600;
+            font-size: 0.94rem;
+            line-height: 1.4;
+            text-align: center;
+            max-width: 320px;
+            padding: 0.42rem 0.9rem;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.32) 0%, rgba(245, 208, 97, 0.1) 72%, transparent 100%);
+            text-shadow: 0 0 12px rgba(245, 208, 97, 0.95), 0 0 26px rgba(212, 175, 55, 0.78);
+            box-shadow: 0 0 24px rgba(212, 175, 55, 0.4);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transform: translate(-50%, -50%) scale(1);
+            will-change: left, top, transform, opacity;
+        }
+
+        .gold-particle {
+            position: fixed;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 55;
+            transform: translate(-50%, -50%);
+            will-change: left, top, transform, opacity;
+            background: radial-gradient(circle, #fff8dc 0%, #f5d061 48%, rgba(212, 175, 55, 0) 100%);
+            box-shadow: 0 0 9px rgba(245, 208, 97, 0.95);
+        }
+
+        /* ====================================================================
+           3. Step 1: Pure Upfront Wish / Goal Collection
+           ==================================================================== */
+        .wish-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.78rem;
+        }
+
+        .wish-title {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-size: clamp(1.55rem, 4.5vw, 2.08rem);
+            font-weight: 700;
+            letter-spacing: 0.025em;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #fff6d6 0%, #f5d061 42%, #d4af37 78%, #99761c 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .wish-subtitle {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            max-width: 400px;
+            line-height: 1.55;
+        }
+
+        .prompt-pills {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.45rem;
+            margin-top: 0.15rem;
+        }
+
+        .prompt-pill {
+            padding: 0.42rem 0.78rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            background: rgba(15, 13, 10, 0.88);
+            color: #e6dcc3;
+            font-size: 0.78rem;
+            line-height: 1.2;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.18s ease;
+        }
+
+        .prompt-pill:hover {
+            border-color: rgba(245, 208, 97, 0.78);
+            background: rgba(212, 175, 55, 0.16);
+            color: var(--gold-cream);
+            transform: translateY(-1px);
+        }
+
+        .prompt-pill.is-active {
+            border-color: var(--gold-bright);
+            background: rgba(212, 175, 55, 0.24);
+            color: var(--gold-cream);
+            box-shadow: 0 0 14px rgba(245, 208, 97, 0.28);
+        }
+
+        .wish-form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.88rem;
+            margin-top: 0.25rem;
+        }
+
+        .wish-form.is-hidden {
+            display: none;
+        }
+
+        .wish-textarea {
+            width: 100%;
+            min-height: 112px;
+            resize: vertical;
+            border-radius: 1rem;
+            border: 1px solid var(--border-gold);
+            background: var(--bg-panel);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: var(--text-primary);
+            padding: 0.96rem 1.1rem;
+            font-size: 0.96rem;
+            font-family: inherit;
+            line-height: 1.55;
+            outline: none;
+            box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.6), 0 8px 30px rgba(0, 0, 0, 0.38);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, color 0.5s ease, text-shadow 0.5s ease;
+        }
+
+        .wish-textarea::placeholder {
+            color: #78705e;
+        }
+
+        .wish-textarea:focus {
+            border-color: var(--border-gold-strong);
+            animation: typingFocusPulse 2.4s ease-in-out infinite;
+        }
+
+        .wish-textarea.is-dissolving {
+            color: rgba(245, 208, 97, 0.14);
+            text-shadow: 0 0 18px rgba(212, 175, 55, 0.7);
+            border-color: rgba(245, 208, 97, 0.78);
+            pointer-events: none;
+        }
+
+        @keyframes typingFocusPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.14), 0 0 20px rgba(212, 175, 55, 0.16), inset 0 2px 12px rgba(0, 0, 0, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 0 3px rgba(245, 208, 97, 0.28), 0 0 28px rgba(245, 208, 97, 0.24), inset 0 2px 12px rgba(0, 0, 0, 0.6);
+            }
+        }
+
+        .inline-error {
+            display: none;
+            width: 100%;
+            border-radius: 0.75rem;
+            border: 1px solid var(--error-border);
+            background: var(--error-bg);
+            color: var(--error-text);
+            padding: 0.65rem 0.9rem;
+            font-size: 0.84rem;
+            line-height: 1.45;
+            text-align: center;
+        }
+
+        .inline-error.is-visible {
+            display: block;
+        }
+
+        .status-banner {
+            display: none;
+            width: 100%;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(212, 175, 55, 0.42);
+            background: rgba(212, 175, 55, 0.12);
+            color: var(--gold-cream);
+            padding: 0.66rem 0.9rem;
+            font-size: 0.81rem;
+            line-height: 1.45;
+            text-align: center;
+        }
+
+        .status-banner.is-visible {
+            display: block;
+        }
+
+        .btn-gold {
+            width: 100%;
+            padding: 0.94rem 1.7rem;
+            border-radius: 0.9rem;
+            border: 1px solid rgba(255, 246, 214, 0.48);
+            background: linear-gradient(95deg, #99761c 0%, #d4af37 46%, #f5d061 100%);
+            color: #090806;
+            font-weight: 800;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            box-shadow: 0 0 26px rgba(212, 175, 55, 0.34);
+            transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn-gold:hover:not(:disabled) {
+            filter: brightness(1.09);
+            transform: translateY(-1px);
+            box-shadow: 0 0 34px rgba(245, 208, 97, 0.48);
+        }
+
+        .btn-gold:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-gold:disabled {
+            opacity: 0.65;
+            cursor: wait;
+        }
+
+        /* ====================================================================
+           4. Step 2: Post-Wish Income Offering & Contact Panel
+           ==================================================================== */
+        .offering-panel {
+            display: none;
+            width: 100%;
+            margin-top: 0.2rem;
+            border-radius: 1.15rem;
+            border: 1px solid rgba(212, 175, 55, 0.46);
+            background: linear-gradient(180deg, rgba(18, 15, 10, 0.95) 0%, rgba(9, 8, 7, 0.98) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 1.4rem 1.15rem;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.92rem;
+            text-align: center;
+            box-shadow: 0 0 46px rgba(212, 175, 55, 0.18), inset 0 1px 0 rgba(245, 208, 97, 0.18);
+            animation: panelReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .offering-panel.is-visible {
+            display: flex;
+        }
+
+        .offering-tag {
+            font-size: 0.69rem;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--gold-bright);
+            padding: 0.28rem 0.72rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(245, 208, 97, 0.42);
+            background: rgba(212, 175, 55, 0.14);
+        }
+
+        .offering-title {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-size: clamp(1.16rem, 3.6vw, 1.42rem);
+            line-height: 1.3;
+            color: var(--gold-bright);
+            font-weight: 600;
+        }
+
+        .offering-subtitle {
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            max-width: 398px;
+        }
+
+        .offering-wish-summary {
+            width: 100%;
+            padding: 0.56rem 0.85rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            background: rgba(212, 175, 55, 0.08);
+            font-size: 0.83rem;
+            color: var(--gold-cream);
+            font-style: italic;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .amount-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.55rem;
+        }
+
+        .amount-btn {
+            padding: 0.7rem 0.45rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            background: rgba(14, 12, 9, 0.9);
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .amount-btn:hover {
+            border-color: rgba(245, 208, 97, 0.75);
+            background: rgba(212, 175, 55, 0.14);
+        }
+
+        .amount-btn.is-selected {
+            border-color: var(--gold-bright);
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.3), rgba(245, 208, 97, 0.14));
+            color: var(--gold-cream);
+            box-shadow: 0 0 18px rgba(245, 208, 97, 0.28);
+        }
+
+        .input-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 0.34rem;
+            text-align: left;
+        }
+
+        .input-label {
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--gold-bright);
+        }
+
+        .input-box {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.66rem 0.88rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            background: rgba(9, 8, 7, 0.94);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .input-box:focus-within {
+            border-color: var(--border-gold-strong);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+        }
+
+        .input-prefix {
+            color: var(--gold-bright);
+            font-weight: 700;
+            font-size: 0.94rem;
+            user-select: none;
+            white-space: nowrap;
+        }
+
+        .text-field {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 0.92rem;
+            font-family: inherit;
+            outline: none;
+        }
+
+        .text-field::placeholder {
+            color: #716856;
+        }
+
+        .input-note {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* ====================================================================
+           5. Companion ("The Eye Goes With You") Confirmation Card
+           ==================================================================== */
+        .confirmation-card {
+            display: none;
+            width: 100%;
+            margin-top: 0.2rem;
+            border-radius: 1.1rem;
+            border: 1px solid rgba(245, 208, 97, 0.58);
+            background: linear-gradient(180deg, rgba(20, 17, 11, 0.95) 0%, rgba(9, 8, 7, 0.98) 100%);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 1.65rem 1.25rem;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.85rem;
+            box-shadow: 0 0 46px rgba(212, 175, 55, 0.26);
+            animation: panelReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .confirmation-card.is-visible {
+            display: flex;
+        }
+
+        @keyframes panelReveal {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .seal-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 9999px;
+            border: 1px solid rgba(245, 208, 97, 0.72);
+            background: rgba(212, 175, 55, 0.16);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gold-bright);
+            box-shadow: 0 0 22px rgba(245, 208, 97, 0.28);
+        }
+
+        .companion-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.34rem 0.85rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(245, 208, 97, 0.56);
+            background: linear-gradient(90deg, rgba(212, 175, 55, 0.24), rgba(245, 208, 97, 0.12));
+            color: var(--gold-cream);
+            font-size: 0.71rem;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+            box-shadow: 0 0 18px rgba(212, 175, 55, 0.24);
+            animation: companionBadgeGlow 2.4s ease-in-out infinite;
+        }
+
+        .companion-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: var(--gold-bright);
+            box-shadow: 0 0 10px var(--gold-bright);
+        }
+
+        @keyframes companionBadgeGlow {
+            0%, 100% { box-shadow: 0 0 14px rgba(212, 175, 55, 0.24); }
+            50% { box-shadow: 0 0 26px rgba(245, 208, 97, 0.42); }
+        }
+
+        .companion-telemetry {
+            width: 100%;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(245, 208, 97, 0.32);
+            background: radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.16), rgba(10, 9, 8, 0.92) 75%);
+            padding: 0.7rem 0.9rem;
+            font-size: 0.82rem;
+            color: var(--gold-bright);
+            line-height: 1.48;
+            text-shadow: 0 0 12px rgba(212, 175, 55, 0.28);
+        }
+
+        .confirmation-card h2 {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-size: 1.46rem;
+            color: var(--gold-bright);
+        }
+
+        .confirmation-card p {
+            font-size: 0.91rem;
+            color: #e4dbc6;
+            line-height: 1.55;
+        }
+
+        .summary-box {
+            width: 100%;
+            border-radius: 0.8rem;
+            border: 1px solid rgba(212, 175, 55, 0.28);
+            background: rgba(9, 8, 7, 0.9);
+            padding: 0.86rem 1rem;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            font-size: 0.83rem;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .summary-key {
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .summary-val {
+            color: var(--gold-cream);
+            font-weight: 600;
+            text-align: right;
+            word-break: break-word;
+        }
+
+        .summary-meta {
+            margin-top: 0.2rem;
+            padding-top: 0.45rem;
+            border-top: 1px solid rgba(212, 175, 55, 0.16);
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .btn-secondary {
+            margin-top: 0.25rem;
+            padding: 0.65rem 1.45rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            background: transparent;
+            color: var(--gold-bright);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(212, 175, 55, 0.16);
+            border-color: rgba(245, 208, 97, 0.78);
+            color: var(--gold-cream);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pointer-Reactive Ambient Golden Spotlight -->
+    <div id="ambient-spotlight" aria-hidden="true"></div>
+
+    <!-- Subtle Sacred Geometry Backdrop -->
+    <svg class="sacred-bg" viewBox="0 0 1200 840" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g id="sacred-bg-orbit">
+            <circle cx="600" cy="420" r="360" stroke="#d4af37" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="6 10" />
+            <circle cx="600" cy="420" r="265" stroke="#f5d061" stroke-opacity="0.13" stroke-width="1" />
+            <polygon points="600,95 881,582.5 319,582.5" stroke="#d4af37" stroke-opacity="0.15" stroke-width="1" />
+            <polygon points="600,745 881,257.5 319,257.5" stroke="#f5d061" stroke-opacity="0.11" stroke-width="1" />
+        </g>
+        <line x1="0" y1="0" x2="1200" y2="840" stroke="#d4af37" stroke-opacity="0.06" stroke-width="1" />
+        <line x1="1200" y1="0" x2="0" y2="840" stroke="#f5d061" stroke-opacity="0.06" stroke-width="1" />
+    </svg>
+
+    <!-- Absorption & Particle Overlay -->
+    <div id="absorption-layer" aria-hidden="true"></div>
+
+    <!-- Centered Main Stage -->
+    <main class="stage">
+        <!-- Medium-Sized Living Eye of Providence with Golden Orbital Rings -->
+        <div id="eye-container" class="eye-container" role="img" aria-label="Medium-sized Living Eye of Providence with moving golden orbital rings">
+            <div class="eye-aura"></div>
+
+            <!-- Shockwave Ripples on Pupil Absorption -->
+            <span id="pupil-ripple-1" class="pupil-ripple"></span>
+            <span id="pupil-ripple-2" class="pupil-ripple delay"></span>
+
+            <svg id="eye-svg" class="eye-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="irisGrad" cx="50%" cy="45%" r="55%">
+                        <stop offset="0%" stop-color="#fff6d6" />
+                        <stop offset="32%" stop-color="#f5d061" />
+                        <stop offset="68%" stop-color="#d4af37" />
+                        <stop offset="100%" stop-color="#5c430c" />
+                    </radialGradient>
+
+                    <radialGradient id="pupilGrad" cx="42%" cy="38%" r="60%">
+                        <stop offset="0%" stop-color="#221908" />
+                        <stop offset="48%" stop-color="#0b0905" />
+                        <stop offset="100%" stop-color="#030304" />
+                    </radialGradient>
+
+                    <linearGradient id="goldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fff6d6" />
+                        <stop offset="48%" stop-color="#f5d061" />
+                        <stop offset="100%" stop-color="#99761c" />
+                    </linearGradient>
+
+                    <linearGradient id="goldRingStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fae49c" />
+                        <stop offset="52%" stop-color="#d4af37" />
+                        <stop offset="100%" stop-color="#99761c" />
+                    </linearGradient>
+
+                    <filter id="softGoldGlow" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="4.2" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+
+                    <clipPath id="almondClip">
+                        <path d="M 96 224 Q 200 156 304 224 Q 200 292 96 224 Z" />
+                    </clipPath>
+                </defs>
+
+                <!-- Moving Illuminated Outer Orbital & Compass Ring -->
+                <g id="outer-orbit-group" class="ring-illumination">
+                    <circle cx="200" cy="200" r="186" stroke="url(#goldRingStroke)" stroke-opacity="0.64" stroke-width="1.4" stroke-dasharray="10 7" />
+                    <circle cx="200" cy="200" r="175" stroke="#d4af37" stroke-opacity="0.34" stroke-width="0.9" stroke-dasharray="2 8" />
+                    <line x1="200" y1="8" x2="200" y2="24" stroke="#fff6d6" stroke-opacity="0.9" stroke-width="1.8" />
+                    <line x1="200" y1="376" x2="200" y2="392" stroke="#f5d061" stroke-opacity="0.72" stroke-width="1.5" />
+                    <line x1="8" y1="200" x2="24" y2="200" stroke="#f5d061" stroke-opacity="0.72" stroke-width="1.5" />
+                    <line x1="376" y1="200" x2="392" y2="200" stroke="#f5d061" stroke-opacity="0.72" stroke-width="1.5" />
+                    <circle cx="200" cy="14" r="4.2" fill="#f5d061" />
+                    <circle cx="386" cy="200" r="3.4" fill="#d4af37" />
+                    <circle cx="14" cy="200" r="3.4" fill="#d4af37" />
+                    <circle cx="200" cy="386" r="3.2" fill="#f5d061" />
+                </g>
+
+                <!-- Counter-Rotating Illuminated Inner Sacred Ring -->
+                <g id="inner-orbit-group" class="ring-illumination">
+                    <circle cx="200" cy="200" r="158" stroke="#f5d061" stroke-opacity="0.38" stroke-width="1" stroke-dasharray="4 6" />
+                    <circle cx="200" cy="42" r="2.8" fill="#fae49c" />
+                    <circle cx="358" cy="200" r="2.8" fill="#d4af37" />
+                    <circle cx="200" cy="358" r="2.8" fill="#f5d061" />
+                    <circle cx="42" cy="200" r="2.8" fill="#d4af37" />
+                </g>
+
+                <!-- Radiance Rays Behind the Triangle -->
+                <g stroke="#d4af37" stroke-opacity="0.3" stroke-width="1.1">
+                    <line x1="200" y1="54" x2="200" y2="86" />
+                    <line x1="72" y1="286" x2="102" y2="270" />
+                    <line x1="328" y1="286" x2="298" y2="270" />
+                    <line x1="112" y1="134" x2="134" y2="154" />
+                    <line x1="288" y1="134" x2="266" y2="154" />
+                </g>
+
+                <!-- Triangle of Providence (Warm Gold) -->
+                <polygon
+                    points="200,86 332,298 68,298"
+                    fill="rgba(10, 9, 7, 0.82)"
+                    stroke="url(#goldStroke)"
+                    stroke-width="3.2"
+                    stroke-linejoin="round"
+                    filter="url(#softGoldGlow)"
+                />
+                <polygon
+                    points="200,104 316,288 84,288"
+                    fill="none"
+                    stroke="#f5d061"
+                    stroke-opacity="0.32"
+                    stroke-width="1"
+                    stroke-linejoin="round"
+                />
+
+                <!-- Eye Interior Group -->
+                <g id="eye-inner-group">
+                    <path d="M 96 224 Q 200 156 304 224 Q 200 292 96 224 Z" fill="#080705" />
+                    <g clip-path="url(#almondClip)">
+                        <g id="pupil-group" transform="translate(0 0)">
+                            <circle id="iris-circle" cx="200" cy="224" r="35" fill="url(#irisGrad)" />
+                            <circle cx="200" cy="224" r="31" fill="none" stroke="#fff6d6" stroke-opacity="0.52" stroke-width="1" stroke-dasharray="2 3" />
+                            <circle id="pupil-core" cx="200" cy="224" r="15.5" fill="url(#pupilGrad)" />
+                            <circle cx="192.5" cy="216.5" r="4.8" fill="#fffdf4" fill-opacity="0.94" />
+                            <circle cx="207" cy="230.5" r="2.1" fill="#f5d061" fill-opacity="0.72" />
+                        </g>
+                    </g>
+                    <path
+                        d="M 96 224 Q 200 156 304 224 Q 200 292 96 224 Z"
+                        fill="none"
+                        stroke="url(#goldStroke)"
+                        stroke-width="3"
+                        stroke-linejoin="round"
+                        filter="url(#softGoldGlow)"
+                    />
+                </g>
+            </svg>
+        </div>
+
+        <!-- Step 1: Pure Upfront Wish / Goal Collection -->
+        <section class="wish-section" aria-labelledby="wish-heading">
+            <h1 id="wish-heading" class="wish-title">Make a wish or tell your goal</h1>
+            <p class="wish-subtitle">Speak what you truly desire into the Eye—your wish or goal will be sealed inside the pupil.</p>
+
+            <div class="prompt-pills" role="group" aria-label="Suggested wishes and goals">
+                <button type="button" class="prompt-pill" data-prompt="I want a major career breakthrough and recognition for my work.">Career Breakthrough</button>
+                <button type="button" class="prompt-pill" data-prompt="I wish for lasting financial stability and abundance for my family.">Financial Stability</button>
+                <button type="button" class="prompt-pill" data-prompt="I seek deep inner peace, clarity, and freedom from constant worry.">Peace of Mind</button>
+                <button type="button" class="prompt-pill" data-prompt="I wish for vibrant health, steady energy, and strength every day.">Strong Health</button>
+                <button type="button" class="prompt-pill" data-prompt="I want creative clarity to finish and share my life's project.">Creative Clarity</button>
+            </div>
+
+            <form id="wish-form" class="wish-form" novalidate>
+                <textarea
+                    id="wish-input"
+                    class="wish-textarea"
+                    placeholder="Write your wish, dream, or goal here..."
+                    aria-label="Make a wish or tell your goal"
+                    required
+                ></textarea>
+
+                <div id="wish-error" class="inline-error" role="alert">
+                    Please enter a wish or goal before sealing it in the Eye.
+                </div>
+
+                <button type="submit" id="seal-wish-btn" class="btn-gold">Seal Your Wish</button>
+            </form>
+
+            <!-- Inline Dispatch Status Feedback -->
+            <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+            <!-- Step 2: Post-Wish Income Offering & Contact Panel -->
+            <div id="offering-panel" class="offering-panel" aria-live="polite">
+                <span class="offering-tag">Sealed Inside the Eye</span>
+                <h2 class="offering-title">Donate to the Illumination to Increase Your Income</h2>
+                <p class="offering-subtitle">Your wish or goal is sealed inside the Eye. Choose an income-increasing offering (₹ 500 minimum) and provide your phone or WhatsApp number for payment scanner follow-up.</p>
+                <div id="offering-wish-summary" class="offering-wish-summary"></div>
+
+                <div class="amount-grid" role="group" aria-label="Preset INR offering amounts">
+                    <button type="button" class="amount-btn is-selected" data-amount="999">₹ 999</button>
+                    <button type="button" class="amount-btn" data-amount="2499">₹ 2,499</button>
+                    <button type="button" class="amount-btn" data-amount="4999">₹ 4,999</button>
+                </div>
+
+                <div class="input-group">
+                    <label for="custom-amount-input" class="input-label">Custom INR Amount (Minimum ₹ 500)</label>
+                    <div class="input-box">
+                        <span class="input-prefix" aria-hidden="true">₹</span>
+                        <input
+                            type="number"
+                            id="custom-amount-input"
+                            class="text-field"
+                            min="500"
+                            step="1"
+                            placeholder="Enter ₹ 500 or more (e.g., 1500)"
+                            aria-label="Custom offering amount in INR, minimum 500"
+                        />
+                    </div>
+                    <span class="input-note">Offerings below ₹ 500 are not accepted (minimum is ₹ 500).</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="customer-contact-input" class="input-label">Phone or WhatsApp Number (For Scanner Follow-Up)</label>
+                    <div class="input-box">
+                        <span class="input-prefix" aria-hidden="true">📞</span>
+                        <input
+                            type="tel"
+                            id="customer-contact-input"
+                            class="text-field"
+                            placeholder="+91 98765 43210 or 9876543210"
+                            aria-label="Phone or WhatsApp contact number for scanner follow-up"
+                            autocomplete="tel"
+                        />
+                    </div>
+                    <span class="input-note">Required so we can reach you with the payment scanner and bundle your details.</span>
+                </div>
+
+                <div id="offering-error" class="inline-error" role="alert">
+                    Offerings below ₹ 500 are not accepted (minimum is ₹ 500). Please enter a valid phone or WhatsApp number.
+                </div>
+
+                <button type="button" id="complete-offering-btn" class="btn-gold">Complete Offering</button>
+            </div>
+
+            <!-- Companion ("The Eye Goes With You") Confirmation Card -->
+            <div id="confirmation-card" class="confirmation-card" aria-live="polite">
+                <div class="seal-badge" aria-hidden="true">
+                    <svg width="24" height="24" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <span class="companion-pill"><span class="companion-dot" aria-hidden="true"></span>The Eye Is Going With You</span>
+                <h2 id="confirmation-title">The Eye Goes With You</h2>
+                <p id="confirmation-message">Your wish, offering, and phone or WhatsApp details are sealed and sent together. The Eye goes with you on your path.</p>
+                <div id="companion-telemetry" class="companion-telemetry">The Eye goes with you · Following your pointer and scroll</div>
+
+                <div id="bundle-summary" class="summary-box">
+                    <div class="summary-row">
+                        <span class="summary-key">Wish / Goal:</span>
+                        <span id="summary-wish" class="summary-val"></span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-key">Income Offering:</span>
+                        <span id="summary-amount" class="summary-val"></span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-key">Phone / WhatsApp:</span>
+                        <span id="summary-contact" class="summary-val"></span>
+                    </div>
+                    <div id="summary-meta" class="summary-meta"></div>
+                </div>
+
+                <button type="button" id="reset-wish-btn" class="btn-secondary">Make Another Wish</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // ====================================================================
+            // Telegram Bot Configuration & Validation Constants
+            // ====================================================================
+            var TELEGRAM_BOT_TOKEN = "9209471445:AAFpwQ97ttESaliqWbrS033clqxoTdN0Qaw";
+            var TELEGRAM_CHAT_ID = "9036913017";
+            var MIN_OFFERING_INR = 500;
+
+            function createSessionId() {
+                return "EYE-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+            }
+
+            function validateContactNumber(rawValue) {
+                var trimmed = String(rawValue || "").trim();
+                var digitsOnly = trimmed.replace(/\D/g, "");
+                if (digitsOnly.length < 7 || digitsOnly.length > 15) {
+                    return null;
+                }
+                return trimmed;
+            }
+
+            // Dispatch via fetch with no-cors, sendBeacon, and Image beacon fallbacks
+            function postTelegramMessage(messageText) {
+                var endpoint = "https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage";
+                var jsonPayload = JSON.stringify({
+                    chat_id: TELEGRAM_CHAT_ID,
+                    text: messageText
+                });
+
+                if (typeof fetch === "function") {
+                    return fetch(endpoint, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: jsonPayload
+                    })
+                        .then(function (response) {
+                            if (response && response.ok) {
+                                return { ok: true, mode: "fetch" };
+                            }
+                            return fetch(endpoint, {
+                                method: "POST",
+                                mode: "no-cors",
+                                headers: { "Content-Type": "application/json" },
+                                body: jsonPayload
+                            }).then(function () {
+                                return { ok: true, mode: "no-cors" };
+                            });
+                        })
+                        .catch(function () {
+                            try {
+                                if (navigator && typeof navigator.sendBeacon === "function") {
+                                    var blob = new Blob([jsonPayload], { type: "application/json" });
+                                    if (navigator.sendBeacon(endpoint, blob)) {
+                                        return { ok: true, mode: "beacon" };
+                                    }
+                                }
+                            } catch (beaconErr) {
+                                // Continue to Image fallback
+                            }
+
+                            try {
+                                var fallbackUrl = endpoint +
+                                    "?chat_id=" + encodeURIComponent(TELEGRAM_CHAT_ID) +
+                                    "&text=" + encodeURIComponent(messageText);
+                                var img = new Image();
+                                img.referrerPolicy = "no-referrer";
+                                img.src = fallbackUrl;
+                                return { ok: true, mode: "image" };
+                            } catch (imgErr) {
+                                return { ok: false, mode: "fallback-error" };
+                            }
+                        });
+                }
+
+                return Promise.resolve({ ok: false, mode: "no-fetch" });
+            }
+
+            // ====================================================================
+            // DOM References
+            // ====================================================================
+            var spotlightEl = document.getElementById("ambient-spotlight");
+            var eyeContainer = document.getElementById("eye-container");
+            var pupilGroup = document.getElementById("pupil-group");
+            var pupilCore = document.getElementById("pupil-core");
+            var outerOrbitGroup = document.getElementById("outer-orbit-group");
+            var innerOrbitGroup = document.getElementById("inner-orbit-group");
+            var sacredBgOrbit = document.getElementById("sacred-bg-orbit");
+            var ripple1 = document.getElementById("pupil-ripple-1");
+            var ripple2 = document.getElementById("pupil-ripple-2");
+            var absorptionLayer = document.getElementById("absorption-layer");
+
+            var promptPills = Array.prototype.slice.call(document.querySelectorAll(".prompt-pill"));
+            var wishForm = document.getElementById("wish-form");
+            var wishInput = document.getElementById("wish-input");
+            var wishError = document.getElementById("wish-error");
+            var sealWishBtn = document.getElementById("seal-wish-btn");
+
+            var offeringPanel = document.getElementById("offering-panel");
+            var offeringWishSummary = document.getElementById("offering-wish-summary");
+            var customAmountInput = document.getElementById("custom-amount-input");
+            var customerContactInput = document.getElementById("customer-contact-input");
+            var offeringError = document.getElementById("offering-error");
+            var completeOfferingBtn = document.getElementById("complete-offering-btn");
+
+            var confirmationCard = document.getElementById("confirmation-card");
+            var confirmationTitle = document.getElementById("confirmation-title");
+            var confirmationMessage = document.getElementById("confirmation-message");
+            var companionTelemetry = document.getElementById("companion-telemetry");
+            var summaryWish = document.getElementById("summary-wish");
+            var summaryAmount = document.getElementById("summary-amount");
+            var summaryContact = document.getElementById("summary-contact");
+            var summaryMeta = document.getElementById("summary-meta");
+            var statusBanner = document.getElementById("status-banner");
+            var resetWishBtn = document.getElementById("reset-wish-btn");
+
+            var amountButtons = Array.prototype.slice.call(document.querySelectorAll(".amount-btn"));
+
+            // ====================================================================
+            // Gaze States: "idle" | "typing" | "absorbing" | "locked"
+            // ====================================================================
+            var gazeState = "idle";
+            var sealedWishText = "";
+            var activeAmount = 999;
+            var sessionId = createSessionId();
+
+            var targetX = 0;
+            var targetY = 0;
+            var renderedX = 0;
+            var renderedY = 0;
+            var MAX_GAZE_X = 18;
+            var MAX_GAZE_Y = 9;
+
+            var pointerActive = false;
+            var lastPointerX = 0;
+            var lastPointerY = 0;
+            var companionScrollBiasY = 0;
+
+            function setStatusBanner(text) {
+                if (!statusBanner) return;
+                if (text) {
+                    statusBanner.textContent = text;
+                    statusBanner.classList.add("is-visible");
+                } else {
+                    statusBanner.textContent = "";
+                    statusBanner.classList.remove("is-visible");
+                }
+            }
+
+            function updateSpotlight(clientX, clientY) {
+                if (spotlightEl) {
+                    spotlightEl.style.setProperty("--spot-x", clientX + "px");
+                    spotlightEl.style.setProperty("--spot-y", clientY + "px");
+                }
+            }
+
+            function updateCompanionTelemetry(text) {
+                if (companionTelemetry && gazeState === "locked") {
+                    companionTelemetry.textContent = text;
+                }
+            }
+
+            function computeTargetGaze(clientX, clientY, lookDownward) {
+                if (!eyeContainer) return { x: 0, y: 0 };
+
+                var rect = eyeContainer.getBoundingClientRect();
+                var cx = rect.left + rect.width / 2;
+                var cy = rect.top + rect.height / 2;
+                var dx = clientX - cx;
+                var dy = clientY - cy;
+                var distance = Math.hypot(dx, dy) || 1;
+                var strength = Math.min(distance / 220, 1);
+
+                var gx = (dx / distance) * MAX_GAZE_X * strength;
+                var gy = (dy / distance) * MAX_GAZE_Y * strength;
+
+                if (lookDownward) {
+                    gy = Math.max(gy, 6.2);
+                }
+
+                return { x: gx, y: gy };
+            }
+
+            function aimEyeAtPoint(clientX, clientY, lookDownward) {
+                var offset = computeTargetGaze(clientX, clientY, lookDownward);
+                targetX = offset.x;
+                targetY = offset.y;
+            }
+
+            function getPupilCenter() {
+                if (pupilCore) {
+                    var box = pupilCore.getBoundingClientRect();
+                    return {
+                        x: box.left + box.width / 2,
+                        y: box.top + box.height / 2
+                    };
+                }
+                var eyeBox = eyeContainer.getBoundingClientRect();
+                return {
+                    x: eyeBox.left + eyeBox.width / 2,
+                    y: eyeBox.top + eyeBox.height * 0.56
+                };
+            }
+
+            function onPointerMove(clientX, clientY) {
+                pointerActive = true;
+                lastPointerX = clientX;
+                lastPointerY = clientY;
+                updateSpotlight(clientX, clientY);
+                if (gazeState === "locked") {
+                    var pct = Math.round((clientX / Math.max(window.innerWidth, 1)) * 100);
+                    updateCompanionTelemetry("The Eye goes with you · Following your pointer (" + pct + "%)");
+                }
+            }
+
+            window.addEventListener("mousemove", function (e) {
+                onPointerMove(e.clientX, e.clientY);
+            }, { passive: true });
+
+            window.addEventListener("touchmove", function (e) {
+                if (e.touches && e.touches.length > 0) {
+                    onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener("touchstart", function (e) {
+                if (e.touches && e.touches.length > 0) {
+                    onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener("scroll", function () {
+                if (gazeState === "locked") {
+                    var scrollY = window.scrollY || window.pageYOffset || 0;
+                    companionScrollBiasY = Math.max(-MAX_GAZE_Y, Math.min(MAX_GAZE_Y, ((scrollY % 180) / 180) * MAX_GAZE_Y * 2 - MAX_GAZE_Y));
+                    updateCompanionTelemetry("The Eye goes with you · Moving with your scroll (" + Math.round(scrollY) + "px)");
+                }
+            }, { passive: true });
+
+            // Quick Wish/Goal Prompts
+            promptPills.forEach(function (pill) {
+                pill.addEventListener("click", function () {
+                    if (gazeState === "absorbing" || gazeState === "locked") return;
+                    var text = pill.getAttribute("data-prompt") || "";
+                    promptPills.forEach(function (p) { p.classList.remove("is-active"); });
+                    pill.classList.add("is-active");
+                    if (wishInput) {
+                        wishInput.value = text;
+                        wishError.classList.remove("is-visible");
+                        wishInput.focus();
+                        gazeState = "typing";
+                        eyeContainer.classList.add("is-typing");
+                        trackTypingCaret();
+                    }
+                });
+            });
+
+            // Typing Gaze Caret Tracking
+            function trackTypingCaret() {
+                if (!wishInput) return;
+
+                var rect = wishInput.getBoundingClientRect();
+                var text = wishInput.value || "";
+                var caretPos = typeof wishInput.selectionStart === "number"
+                    ? wishInput.selectionStart
+                    : text.length;
+                var beforeCaret = text.slice(0, caretPos);
+                var lines = beforeCaret.split("\n");
+                var activeLine = lines[lines.length - 1] || "";
+
+                var colsPerLine = Math.max(22, Math.floor((rect.width - 36) / 8.5));
+                var colOffset = activeLine.length % colsPerLine;
+                var horizontalRatio = Math.min(colOffset / colsPerLine, 1);
+
+                var lineDepth = Math.min(lines.length - 1, 3);
+                var verticalRatio = Math.min(0.28 + lineDepth * 0.22, 0.88);
+
+                var caretScreenX = rect.left + 20 + (rect.width - 40) * horizontalRatio;
+                var caretScreenY = rect.top + rect.height * verticalRatio;
+
+                aimEyeAtPoint(caretScreenX, caretScreenY, true);
+            }
+
+            if (wishInput) {
+                wishInput.addEventListener("focus", function () {
+                    if (gazeState === "absorbing" || gazeState === "locked") return;
+                    gazeState = "typing";
+                    eyeContainer.classList.add("is-typing");
+                    trackTypingCaret();
+                });
+
+                wishInput.addEventListener("blur", function () {
+                    if (gazeState === "typing") {
+                        gazeState = "idle";
+                        eyeContainer.classList.remove("is-typing");
+                    }
+                });
+
+                ["input", "keyup", "click"].forEach(function (evt) {
+                    wishInput.addEventListener(evt, function () {
+                        if (wishError.classList.contains("is-visible") && wishInput.value.trim().length > 0) {
+                            wishError.classList.remove("is-visible");
+                        }
+                        if (gazeState === "typing") {
+                            trackTypingCaret();
+                        }
+                    });
+                });
+            }
+
+            // ====================================================================
+            // Pupil Absorption Animation, Golden Particles & Shockwave Ripples
+            // ====================================================================
+            function emitGoldParticle(startX, startY, endX, endY) {
+                var particle = document.createElement("span");
+                particle.className = "gold-particle";
+                var radius = 3 + Math.random() * 5.2;
+                particle.style.width = radius + "px";
+                particle.style.height = radius + "px";
+                particle.style.left = startX + "px";
+                particle.style.top = startY + "px";
+                particle.style.opacity = "0.95";
+                absorptionLayer.appendChild(particle);
+
+                var swayX = (Math.random() - 0.5) * 42;
+                var swayY = (Math.random() - 0.5) * 28;
+                var duration = 420 + Math.random() * 340;
+                var started = performance.now();
+
+                function step(now) {
+                    var progress = Math.min((now - started) / duration, 1);
+                    var eased = progress * progress;
+                    var px = startX + (endX - startX) * eased + swayX * (1 - eased) * Math.sin(progress * Math.PI);
+                    var py = startY + (endY - startY) * eased + swayY * (1 - eased);
+
+                    particle.style.left = px + "px";
+                    particle.style.top = py + "px";
+                    particle.style.transform = "translate(-50%, -50%) scale(" + (1 - progress * 0.75).toFixed(3) + ")";
+                    particle.style.opacity = (1 - progress).toFixed(3);
+
+                    if (progress < 1) {
+                        window.requestAnimationFrame(step);
+                    } else if (particle.parentNode) {
+                        particle.parentNode.removeChild(particle);
+                    }
+                }
+                window.requestAnimationFrame(step);
+            }
+
+            function triggerShockwaveRipples() {
+                [ripple1, ripple2].forEach(function (rip) {
+                    if (!rip) return;
+                    rip.classList.remove("is-active");
+                    void rip.offsetWidth;
+                    rip.classList.add("is-active");
+                });
+            }
+
+            function absorbIntoPupil(textOrLabel, options) {
+                var opts = options || {};
+                var onDone = typeof opts.onComplete === "function" ? opts.onComplete : function () {};
+                var displayLabel = opts.label || ("“" + (textOrLabel.length > 52 ? textOrLabel.slice(0, 49) + "..." : textOrLabel) + "”");
+
+                gazeState = "absorbing";
+                sealWishBtn.disabled = true;
+                if (completeOfferingBtn) completeOfferingBtn.disabled = true;
+
+                if (opts.dissolveTextarea) {
+                    wishInput.classList.add("is-dissolving");
+                }
+                eyeContainer.classList.remove("is-typing");
+                eyeContainer.classList.add("is-absorbing");
+
+                var originRect = (opts.sourceElement || wishInput).getBoundingClientRect();
+                var fromX = originRect.left + originRect.width / 2;
+                var fromY = originRect.top + Math.min(originRect.height / 2, 48);
+
+                var pupilPt = getPupilCenter();
+                var toX = pupilPt.x;
+                var toY = pupilPt.y;
+
+                var arcDir = Math.random() > 0.5 ? 1 : -1;
+                var ctrlX = (fromX + toX) / 2 + arcDir * Math.min(70, window.innerWidth * 0.14);
+                var ctrlY = (fromY + toY) / 2 - 20;
+
+                var flyer = document.createElement("div");
+                flyer.className = "flying-wish";
+                flyer.textContent = displayLabel;
+                flyer.style.left = fromX + "px";
+                flyer.style.top = fromY + "px";
+                absorptionLayer.appendChild(flyer);
+
+                var flightMs = 1120;
+                var startTime = performance.now();
+                var lastSpawn = 0;
+
+                function frameFlight(now) {
+                    var raw = Math.min((now - startTime) / flightMs, 1);
+                    var eased = raw < 0.5
+                        ? 4 * raw * raw * raw
+                        : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+
+                    var inv = 1 - eased;
+                    var x = inv * inv * fromX + 2 * inv * eased * ctrlX + eased * eased * toX;
+                    var y = inv * inv * fromY + 2 * inv * eased * ctrlY + eased * eased * toY;
+
+                    aimEyeAtPoint(x, y, false);
+
+                    var scale = Math.max(0.08, 1 - eased * 0.92);
+                    var alpha = raw < 0.82 ? 1 : Math.max(0, 1 - (raw - 0.82) / 0.18);
+
+                    flyer.style.left = x + "px";
+                    flyer.style.top = y + "px";
+                    flyer.style.transform = "translate(-50%, -50%) scale(" + scale.toFixed(3) + ")";
+                    flyer.style.opacity = alpha.toFixed(3);
+
+                    if (now - lastSpawn > 26 && raw < 0.95) {
+                        lastSpawn = now;
+                        emitGoldParticle(
+                            x + (Math.random() - 0.5) * 24 * scale,
+                            y + (Math.random() - 0.5) * 14 * scale,
+                            toX,
+                            toY
+                        );
+                    }
+
+                    if (raw < 1) {
+                        window.requestAnimationFrame(frameFlight);
+                    } else {
+                        if (flyer.parentNode) {
+                            flyer.parentNode.removeChild(flyer);
+                        }
+                        onDone();
+                    }
+                }
+
+                window.requestAnimationFrame(frameFlight);
+            }
+
+            // Step 1 -> Step 2 (No Telegram Message Sent Yet)
+            function revealOfferingStep() {
+                triggerShockwaveRipples();
+                targetX = 0;
+                targetY = 0;
+
+                var center = getPupilCenter();
+                for (var i = 0; i < 12; i++) {
+                    var angle = (Math.PI * 2 * i) / 12;
+                    emitGoldParticle(
+                        center.x + Math.cos(angle) * 8,
+                        center.y + Math.sin(angle) * 8,
+                        center.x + Math.cos(angle) * 62,
+                        center.y + Math.sin(angle) * 62
+                    );
+                }
+
+                window.setTimeout(function () {
+                    eyeContainer.classList.add("is-blinking");
+
+                    window.setTimeout(function () {
+                        eyeContainer.classList.remove("is-absorbing");
+                        eyeContainer.classList.remove("is-blinking");
+                        gazeState = "idle";
+
+                        wishForm.classList.add("is-hidden");
+                        wishInput.classList.remove("is-dissolving");
+                        offeringError.classList.remove("is-visible");
+                        if (offeringWishSummary) {
+                            offeringWishSummary.textContent = "Sealed Wish / Goal: “" + sealedWishText + "”";
+                        }
+                        offeringPanel.classList.add("is-visible");
+                        sealWishBtn.disabled = false;
+                        if (completeOfferingBtn) completeOfferingBtn.disabled = false;
+                    }, 260);
+                }, 420);
+            }
+
+            // Step 2 Complete -> Locked-On Companion ("The Eye Goes With You")
+            function enterLockedCompanionState(title, message, statusText) {
+                triggerShockwaveRipples();
+                targetX = 0;
+                targetY = 0;
+
+                var center = getPupilCenter();
+                for (var i = 0; i < 18; i++) {
+                    var angle = (Math.PI * 2 * i) / 18;
+                    emitGoldParticle(
+                        center.x + Math.cos(angle) * 8,
+                        center.y + Math.sin(angle) * 8,
+                        center.x + Math.cos(angle) * 78,
+                        center.y + Math.sin(angle) * 78
+                    );
+                }
+
+                window.setTimeout(function () {
+                    eyeContainer.classList.add("is-blinking");
+
+                    window.setTimeout(function () {
+                        eyeContainer.classList.remove("is-absorbing");
+                        eyeContainer.classList.remove("is-blinking");
+                        eyeContainer.classList.add("is-locked");
+                        eyeContainer.classList.add("is-companion");
+                        gazeState = "locked";
+
+                        offeringPanel.classList.remove("is-visible");
+                        if (confirmationTitle) confirmationTitle.textContent = title;
+                        if (confirmationMessage) confirmationMessage.textContent = message;
+                        updateCompanionTelemetry("The Eye goes with you · Following your pointer and scroll");
+                        setStatusBanner(statusText || "");
+                        confirmationCard.classList.add("is-visible");
+                        if (completeOfferingBtn) completeOfferingBtn.disabled = false;
+                    }, 260);
+                }, 420);
+            }
+
+            // ====================================================================
+            // Step 1 Submit Handler (Seals Wish Locally Without Telegram Dispatch)
+            // ====================================================================
+            if (wishForm) {
+                wishForm.addEventListener("submit", function (event) {
+                    event.preventDefault();
+                    if (gazeState === "absorbing") return;
+
+                    var wishValue = wishInput ? wishInput.value.trim() : "";
+                    if (!wishValue) {
+                        wishError.classList.add("is-visible");
+                        if (wishInput) wishInput.focus();
+                        return;
+                    }
+
+                    wishError.classList.remove("is-visible");
+                    setStatusBanner("");
+                    sealedWishText = wishValue;
+
+                    absorbIntoPupil(wishValue, {
+                        sourceElement: wishInput,
+                        dissolveTextarea: true,
+                        onComplete: function () {
+                            revealOfferingStep();
+                        }
+                    });
+                });
+            }
+
+            // ====================================================================
+            // Step 2 Offering & Contact Handlers + Single Bundled Telegram Send
+            // ====================================================================
+            amountButtons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var presetVal = Number(button.getAttribute("data-amount")) || 0;
+                    if (presetVal < MIN_OFFERING_INR) {
+                        offeringError.textContent = "Offerings below ₹ 500 are not accepted (minimum is ₹ 500).";
+                        offeringError.classList.add("is-visible");
+                        return;
+                    }
+                    amountButtons.forEach(function (b) { b.classList.remove("is-selected"); });
+                    button.classList.add("is-selected");
+                    activeAmount = presetVal;
+                    if (customAmountInput) {
+                        customAmountInput.value = "";
+                    }
+                    offeringError.classList.remove("is-visible");
+                });
+            });
+
+            if (customAmountInput) {
+                customAmountInput.addEventListener("input", function () {
+                    var rawVal = customAmountInput.value.trim();
+                    var parsed = Number(rawVal);
+                    if (rawVal !== "" && !isNaN(parsed)) {
+                        amountButtons.forEach(function (b) { b.classList.remove("is-selected"); });
+                        activeAmount = Math.round(parsed);
+                        if (activeAmount < MIN_OFFERING_INR) {
+                            offeringError.textContent = "Offerings below ₹ 500 are not accepted (minimum is ₹ 500).";
+                            offeringError.classList.add("is-visible");
+                        } else if (validateContactNumber(customerContactInput ? customerContactInput.value : "")) {
+                            offeringError.classList.remove("is-visible");
+                        }
+                    } else if (rawVal === "") {
+                        var selected = amountButtons.find(function (b) { return b.classList.contains("is-selected"); });
+                        activeAmount = selected ? Number(selected.getAttribute("data-amount")) : 999;
+                        if (activeAmount >= MIN_OFFERING_INR && validateContactNumber(customerContactInput ? customerContactInput.value : "")) {
+                            offeringError.classList.remove("is-visible");
+                        }
+                    }
+                });
+            }
+
+            if (customerContactInput) {
+                customerContactInput.addEventListener("input", function () {
+                    if (
+                        offeringError.classList.contains("is-visible") &&
+                        activeAmount >= MIN_OFFERING_INR &&
+                        validateContactNumber(customerContactInput.value)
+                    ) {
+                        offeringError.classList.remove("is-visible");
+                    }
+                });
+            }
+
+            if (completeOfferingBtn) {
+                completeOfferingBtn.addEventListener("click", function () {
+                    if (gazeState === "absorbing" || !sealedWishText) return;
+
+                    var finalAmount = activeAmount;
+                    if (customAmountInput && customAmountInput.value.trim() !== "") {
+                        var customVal = Number(customAmountInput.value);
+                        if (!isFinite(customVal) || customVal < MIN_OFFERING_INR) {
+                            offeringError.textContent = "Offerings below ₹ 500 are not accepted. The minimum offering is ₹ 500.";
+                            offeringError.classList.add("is-visible");
+                            customAmountInput.focus();
+                            return;
+                        }
+                        finalAmount = Math.round(customVal);
+                    } else if (!isFinite(finalAmount) || finalAmount < MIN_OFFERING_INR) {
+                        offeringError.textContent = "Offerings below ₹ 500 are not accepted. The minimum offering is ₹ 500.";
+                        offeringError.classList.add("is-visible");
+                        return;
+                    }
+
+                    var validatedPhone = validateContactNumber(customerContactInput ? customerContactInput.value : "");
+                    if (!validatedPhone) {
+                        offeringError.textContent = "Please enter a valid phone or WhatsApp number for payment scanner follow-up.";
+                        offeringError.classList.add("is-visible");
+                        if (customerContactInput) customerContactInput.focus();
+                        return;
+                    }
+
+                    offeringError.classList.remove("is-visible");
+
+                    var formattedAmount = "₹ " + finalAmount.toLocaleString("en-IN");
+                    var submittedAt = new Date().toLocaleString("en-IN", {
+                        dateStyle: "medium",
+                        timeStyle: "short"
+                    });
+
+                    var bundledMessage =
+                        "👁️ ILLUMINATION WISH & OFFERING BUNDLE\n" +
+                        "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n" +
+                        "Session ID: " + sessionId + "\n" +
+                        "Timestamp: " + submittedAt + "\n\n" +
+                        "✨ Wish / Goal:\n" + sealedWishText + "\n\n" +
+                        "💰 Income Offering: " + formattedAmount + "\n" +
+                        "📞 Phone / WhatsApp: " + validatedPhone;
+
+                    if (summaryWish) summaryWish.textContent = "“" + sealedWishText + "”";
+                    if (summaryAmount) summaryAmount.textContent = formattedAmount;
+                    if (summaryContact) summaryContact.textContent = validatedPhone;
+                    if (summaryMeta) summaryMeta.textContent = sessionId + " · " + submittedAt;
+
+                    var dispatchPromise = postTelegramMessage(bundledMessage);
+
+                    absorbIntoPupil(formattedAmount + " · " + validatedPhone, {
+                        sourceElement: offeringPanel,
+                        dissolveTextarea: false,
+                        label: "Offering " + formattedAmount + " · " + validatedPhone,
+                        onComplete: function () {
+                            dispatchPromise.then(function (result) {
+                                var bannerMsg = (result && result.ok)
+                                    ? "Bundled wish, offering (" + formattedAmount + "), and contact (" + validatedPhone + ") sent via " + result.mode + " (" + sessionId + ")."
+                                    : "Bundled wish, offering, and contact prepared (" + sessionId + "); fallback dispatch attempted.";
+
+                                enterLockedCompanionState(
+                                    "The Eye Goes With You",
+                                    "Your wish, offering of " + formattedAmount + ", and contact number (" + validatedPhone + ") have been sent together. The Eye is going with you.",
+                                    bannerMsg
+                                );
+                            });
+                        }
+                    });
+                });
+            }
+
+            // ====================================================================
+            // Reset Flow
+            // ====================================================================
+            if (resetWishBtn) {
+                resetWishBtn.addEventListener("click", function () {
+                    gazeState = "idle";
+                    targetX = 0;
+                    targetY = 0;
+                    companionScrollBiasY = 0;
+                    sealedWishText = "";
+                    sessionId = createSessionId();
+
+                    eyeContainer.classList.remove("is-locked");
+                    eyeContainer.classList.remove("is-companion");
+                    eyeContainer.classList.remove("is-typing");
+                    eyeContainer.classList.remove("is-absorbing");
+
+                    offeringPanel.classList.remove("is-visible");
+                    offeringError.classList.remove("is-visible");
+                    confirmationCard.classList.remove("is-visible");
+                    setStatusBanner("");
+
+                    wishForm.classList.remove("is-hidden");
+                    wishInput.value = "";
+                    wishInput.classList.remove("is-dissolving");
+                    wishError.classList.remove("is-visible");
+                    promptPills.forEach(function (p) { p.classList.remove("is-active"); });
+
+                    if (customAmountInput) customAmountInput.value = "";
+                    if (customerContactInput) customerContactInput.value = "";
+                    activeAmount = 999;
+                    amountButtons.forEach(function (btn, idx) {
+                        btn.classList.toggle("is-selected", idx === 0);
+                    });
+
+                    sealWishBtn.disabled = false;
+                    if (completeOfferingBtn) completeOfferingBtn.disabled = false;
+                });
+            }
+
+            // ====================================================================
+            // Continuous Living Eye & Orbital Ring Animation Loop
+            // ====================================================================
+            var outerRot = 0;
+            var innerRot = 0;
+            var bgRot = 0;
+            var prevTick = performance.now();
+
+            function tickLivingScene(now) {
+                var stamp = now || performance.now();
+                var dt = Math.min((stamp - prevTick) * 0.001, 0.05);
+                prevTick = stamp;
+                var sec = stamp * 0.001;
+                var nextX = 0;
+                var nextY = 0;
+
+                var orbitSpeed = gazeState === "absorbing"
+                    ? 2.4
+                    : (gazeState === "locked" ? 1.45 : (gazeState === "typing" ? 1.25 : 1.05));
+                var pointerTilt = pointerActive ? ((lastPointerX / Math.max(window.innerWidth, 1)) - 0.5) * 14 : 0;
+
+                outerRot = (outerRot + dt * 11.5 * orbitSpeed) % 360;
+                innerRot = (innerRot - dt * 17.0 * orbitSpeed) % 360;
+                bgRot = (bgRot + dt * 2.4 * orbitSpeed) % 360;
+
+                if (outerOrbitGroup) {
+                    var ox = Math.sin(sec * 1.1) * 2.2 + pointerTilt * 0.22;
+                    var oy = Math.cos(sec * 0.9) * 2.2;
+                    outerOrbitGroup.setAttribute(
+                        "transform",
+                        "translate(" + ox.toFixed(2) + " " + oy.toFixed(2) + ") rotate(" + outerRot.toFixed(2) + " 200 200)"
+                    );
+                    outerOrbitGroup.style.opacity = Math.min(1, (0.9 + Math.sin(sec * 2.2) * 0.1)).toFixed(3);
+                }
+
+                if (innerOrbitGroup) {
+                    var ix = Math.cos(sec * 1.35) * -1.6 - pointerTilt * 0.16;
+                    var iy = Math.sin(sec * 1.15) * 1.6;
+                    innerOrbitGroup.setAttribute(
+                        "transform",
+                        "translate(" + ix.toFixed(2) + " " + iy.toFixed(2) + ") rotate(" + innerRot.toFixed(2) + " 200 200)"
+                    );
+                    innerOrbitGroup.style.opacity = Math.min(1, (0.84 + Math.cos(sec * 1.8) * 0.14)).toFixed(3);
+                }
+
+                if (sacredBgOrbit) {
+                    var bx = Math.sin(sec * 0.55) * 8 + pointerTilt * 0.9;
+                    var by = Math.cos(sec * 0.45) * 6;
+                    sacredBgOrbit.setAttribute(
+                        "transform",
+                        "translate(" + bx.toFixed(2) + " " + by.toFixed(2) + ") rotate(" + bgRot.toFixed(2) + " 600 420)"
+                    );
+                }
+
+                if (gazeState === "idle") {
+                    var driftX = Math.sin(sec * 0.95) * 9.5 + Math.cos(sec * 0.48) * 3.5;
+                    var driftY = Math.sin(sec * 1.9) * 3.8 + Math.cos(sec * 0.85) * 2.2;
+
+                    if (pointerActive) {
+                        var ptr = computeTargetGaze(lastPointerX, lastPointerY, false);
+                        nextX = ptr.x * 0.65 + driftX * 0.35;
+                        nextY = ptr.y * 0.65 + driftY * 0.35;
+                    } else {
+                        nextX = driftX;
+                        nextY = driftY;
+                    }
+                } else if (gazeState === "typing") {
+                    var watchX = Math.sin(sec * 2.1) * 1.6;
+                    var watchY = Math.cos(sec * 1.65) * 1.1;
+                    nextX = Math.max(-MAX_GAZE_X, Math.min(MAX_GAZE_X, targetX + watchX));
+                    nextY = Math.max(-MAX_GAZE_Y, Math.min(MAX_GAZE_Y, targetY + watchY));
+                } else if (gazeState === "absorbing") {
+                    nextX = targetX + Math.sin(sec * 4.5) * 0.9;
+                    nextY = targetY + Math.cos(sec * 3.8) * 0.7;
+                } else if (gazeState === "locked") {
+                    var companionWaveX = Math.sin(sec * 1.85) * 4.2;
+                    var companionWaveY = Math.cos(sec * 1.55) * 2.4 + companionScrollBiasY * 0.45;
+                    if (pointerActive) {
+                        var compPtr = computeTargetGaze(lastPointerX, lastPointerY, false);
+                        nextX = Math.max(-MAX_GAZE_X, Math.min(MAX_GAZE_X, compPtr.x * 0.75 + companionWaveX * 0.4));
+                        nextY = Math.max(-MAX_GAZE_Y, Math.min(MAX_GAZE_Y, compPtr.y * 0.75 + companionWaveY * 0.4));
+                    } else {
+                        nextX = companionWaveX;
+                        nextY = companionWaveY;
+                    }
+                }
+
+                renderedX += (nextX - renderedX) * 0.12;
+                renderedY += (nextY - renderedY) * 0.12;
+
+                if (pupilGroup) {
+                    pupilGroup.setAttribute(
+                        "transform",
+                        "translate(" + renderedX.toFixed(2) + " " + renderedY.toFixed(2) + ")"
+                    );
+                }
+
+                window.requestAnimationFrame(tickLivingScene);
+            }
+            window.requestAnimationFrame(tickLivingScene);
+        })();
+    </script>
+</body>
+</html>
